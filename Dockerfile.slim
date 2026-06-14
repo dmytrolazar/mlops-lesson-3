@@ -1,0 +1,30 @@
+# ЕТАП 1: Builder (Збірка залежностей)
+FROM python:3.9-slim AS builder
+
+WORKDIR /build
+
+# Встановлюємо залежності локально для користувача (щоб потім легко скопіювати)
+# ВАЖЛИВО: Завантажуємо лише CPU-версію PyTorch, що економить ~2 ГБ місця
+RUN pip install --user --no-cache-dir torch torchvision pillow --index-url https://download.pytorch.org/whl/cpu
+
+# ЕТАП 2: Runner (Фінальний оптимізований образ)
+FROM python:3.9-slim
+
+WORKDIR /app
+
+# Встановлюємо змінні середовища, щоб Python бачив пакети з першого етапу
+ENV PATH=/root/.local/bin:$PATH
+ENV PYTHONPATH=/root/.local/lib/python3.9/site-packages
+
+# Копіюємо лише зібрані Python-пакети з Builder'а
+COPY --from=builder /root/.local /root/.local
+
+# Копіюємо лише необхідні файли для роботи
+COPY inference.py .
+COPY model.pt .
+
+# Забороняємо створення кеш-файлів .pyc для збереження місця
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+ENTRYPOINT ["python", "inference.py"]

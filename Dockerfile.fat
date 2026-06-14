@@ -1,0 +1,20 @@
+# Використовуємо повний базовий образ Python
+FROM python:3.9
+
+WORKDIR /app
+
+# Встановлюємо системні залежності, які можуть знадобитись для збірки
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Встановлюємо Python бібліотеки
+# Використовуємо стандартний індекс, що стягне повну версію PyTorch з підтримкою CUDA (дуже важку)
+RUN pip install torch torchvision pillow
+
+# Копіюємо файли проєкту
+COPY inference.py .
+COPY model.pt .
+
+# Вказуємо точку входу
+ENTRYPOINT ["python", "inference.py"]
